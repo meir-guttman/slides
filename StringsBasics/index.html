@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>פעולות על מחרוזות (String) ב-Java - כיתה י'</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo for Hebrew & Fira Code for Java -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* High-contrast projector-friendly styling & dynamic zoom root */
+        :root {
+            --zoom-factor: 1;
+        }
+
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Heebo', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Scalable container for slide content */
+        #slide-scaler {
+            zoom: var(--zoom-factor);
+            /* Fallback for Firefox which doesn't support CSS zoom cleanly */
+            -moz-transform: scale(var(--zoom-factor));
+            -moz-transform-origin: top center;
+            transition: zoom 0.15s ease-out, transform 0.15s ease-out;
+        }
+
+        /* Strictly LTR for all Java code blocks and inline code */
+        .code-ltr {
+            direction: ltr;
+            text-align: left;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* Custom light-theme high-contrast syntax highlighting for projectors */
+        .code-box {
+            background-color: #FFFFFF;
+            border: 2px solid #CBD5E1;
+            border-radius: 0.75rem;
+            box-shadow: 0 4px 6px -1px rgba(15, 23, 42, 0.08);
+            color: #0F172A;
+        }
+
+        .tok-kw { color: #1D4ED8; font-weight: 700; }      /* Keywords: public, if, for, int, char */
+        .tok-type { color: #0F766E; font-weight: 700; }    /* Types: String, Scanner */
+        .tok-str { color: #B45309; font-weight: 600; }     /* Strings & Chars: "Java", 'a' */
+        .tok-method { color: #6D28D9; font-weight: 600; }  /* Methods: equals, charAt, length */
+        .tok-num { color: #BE123C; font-weight: 600; }     /* Numbers: 0, 1 */
+        .tok-cmt { color: #475569; font-style: italic; }   /* Comments */
+
+        /* Smooth slide fade transition */
+        .slide-view {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .slide-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #E2E8F0;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #94A3B8;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Top Control Bar (Always visible, high contrast, does not shrink when zooming out) -->
+    <header class="sticky top-0 z-50 bg-white border-b-2 border-slate-300 shadow-sm px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Right: Slide Selector & Title -->
+            <div class="flex items-center gap-3">
+                <span class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-sm tracking-wide">
+                    Java • כיתה י'
+                </span>
+                <div class="relative">
+                    <select id="slide-selector" onchange="goToSlide(parseInt(this.value))" 
+                            aria-label="בחר שקופית"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold border-2 border-slate-300 rounded-lg px-3 py-1.5 text-sm md:text-base cursor-pointer focus:outline-none focus:border-blue-600">
+                        <option value="0">1. פתיחה ומטרות השיעור</option>
+                        <option value="1">2. החידה של == (זיכרון)</option>
+                        <option value="2">3. השוואת שוויון: equals</option>
+                        <option value="3">4. סדר מילוני: compareTo</option>
+                        <option value="4">5. אנטומיה של מחרוזת: length ו-charAt</option>
+                        <option value="5">6. סריקת מחרוזת עם לולאת for</option>
+                        <option value="6">7. זהירות! טעויות נפוצות</option>
+                        <option value="7">8. תרגול עצמאי מדורג + פתרונות</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Center: Projector Zoom Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-100 border-2 border-slate-300 rounded-xl p-1" title="קיצורי מקלדת: + להגדלה, - להקטנה, 0 לאיפוס">
+                <span class="text-xs font-bold text-slate-600 px-2 hidden sm:inline">גודל תצוגה:</span>
+                <button onclick="changeZoom(-0.1)" class="px-3 py-1 bg-white hover:bg-blue-50 active:bg-blue-100 text-slate-900 font-extrabold border border-slate-300 rounded-lg text-base shadow-sm transition" title="הקטן תצוגה (-)">
+                    הקטן -
+                </button>
+                <button onclick="resetZoom()" id="zoom-indicator" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-mono font-bold rounded-lg text-sm min-w-[60px] text-center transition" title="אפס גודל ל-100% (0)">
+                    100%
+                </button>
+                <button onclick="changeZoom(0.1)" class="px-3 py-1 bg-white hover:bg-blue-50 active:bg-blue-100 text-slate-900 font-extrabold border border-slate-300 rounded-lg text-base shadow-sm transition" title="הגדל תצוגה (+)">
+                    הגדל +
+                </button>
+            </div>
+
+            <!-- Left: Navigation & Fullscreen -->
+            <div class="flex items-center gap-2">
+                <button id="btn-prev" onclick="prevSlide()" class="flex items-center gap-1 px-3.5 py-1.5 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-slate-900 font-bold border-2 border-slate-300 rounded-lg shadow-sm transition">
+                    <span>→</span>
+                    <span>הקודם</span>
+                </button>
+                
+                <span id="slide-counter" class="font-bold text-slate-800 px-2 text-sm md:text-base whitespace-nowrap">
+                    1 / 8
+                </span>
+
+                <button id="btn-next" onclick="nextSlide()" class="flex items-center gap-1 px-4 py-1.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-40 disabled:pointer-events-none text-white font-bold border-2 border-blue-800 rounded-lg shadow-sm transition">
+                    <span>הבא</span>
+                    <span>←</span>
+                </button>
+
+                <button onclick="toggleFullscreen()" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 rounded-lg hidden md:inline-flex" title="מסך מלא">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Presentation Area -->
+    <main class="flex-grow flex flex-col justify-center py-6 px-4 md:px-8">
+        <div id="slide-scaler" class="max-w-6xl w-full mx-auto">
+
+            <!-- ========================================== -->
+            <!-- SLIDE 1: TITLE & LESSON GOALS              -->
+            <!-- ========================================== -->
+            <section class="slide-view active" data-slide="0">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-8 md:p-12 shadow-md">
+                    <div class="inline-block bg-blue-100 text-blue-900 font-extrabold px-4 py-1.5 rounded-full text-base mb-4 border border-blue-300">
+                        יסודות מדעי המחשב • שפת Java
+                    </div>
+                    <h1 class="text-4xl md:text-6xl font-black text-slate-950 leading-tight mb-4">
+                        פעולות על מחרוזות (<span class="code-ltr text-blue-700">String</span>)
+                    </h1>
+                    <p class="text-xl md:text-2xl text-slate-700 font-medium mb-8">
+                        איך משווים טקסטים, מפרקים מילים לתווים וסורקים מחרוזת בעזרת לולאה?
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-6">
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6">
+                            <div class="w-12 h-12 bg-blue-700 text-white rounded-xl flex items-center justify-center text-2xl font-black mb-4">1</div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-2">אובייקט מול טיפוס בסיסי</h3>
+                            <p class="text-lg text-slate-700 leading-relaxed">
+                                נבין מדוע <span class="code-ltr font-bold bg-slate-200 px-1.5 rounded">String</span> מתנהג אחרת מ-<span class="code-ltr font-bold bg-slate-200 px-1.5 rounded">int</span> או <span class="code-ltr font-bold bg-slate-200 px-1.5 rounded">char</span> בזיכרון.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6">
+                            <div class="w-12 h-12 bg-teal-700 text-white rounded-xl flex items-center justify-center text-2xl font-black mb-4">2</div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-2">השוואת מחרוזות</h3>
+                            <p class="text-lg text-slate-700 leading-relaxed">
+                                נלמד לבדוק שוויון בעזרת <span class="code-ltr font-bold text-teal-800">equals</span> ולמיין לפי סדר מילוני בעזרת <span class="code-ltr font-bold text-teal-800">compareTo</span>.
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6">
+                            <div class="w-12 h-12 bg-indigo-700 text-white rounded-xl flex items-center justify-center text-2xl font-black mb-4">3</div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-2">סריקת תווים בלולאה</h3>
+                            <p class="text-lg text-slate-700 leading-relaxed">
+                                נשלוף תו בודד בעזרת <span class="code-ltr font-bold text-indigo-800">charAt</span> ונסרוק מילה שלמה עם <span class="code-ltr font-bold text-indigo-800">length</span> ולולאת <span class="code-ltr font-bold">for</span>.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 2: HOOK / THE == RIDDLE              -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            🕵️‍♂️ החידה של אופרטור ההשוואה <span class="code-ltr text-red-700">==</span>
+                        </h2>
+                        <span class="bg-amber-100 text-amber-950 border border-amber-400 font-bold px-3 py-1 rounded-lg text-base">
+                            שאלה לכיתה: מה יודפס?
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Code Block -->
+                        <div class="lg:col-span-7">
+                            <p class="text-xl font-bold text-slate-800 mb-3">
+                                התוכנית מריצה את הקוד הבא, והמשתמש מקליד בדיוק <span class="code-ltr bg-amber-100 px-2 py-0.5 rounded border border-amber-300 font-bold">Java</span>:
+                            </p>
+                            <div class="code-box code-ltr p-5 text-lg md:text-xl leading-relaxed overflow-x-auto">
+<pre><span class="tok-type">Scanner</span> in = <span class="tok-kw">new</span> <span class="tok-type">Scanner</span>(System.in);
+<span class="tok-type">String</span> s1 = <span class="tok-str">"Java"</span>;
+<span class="tok-type">String</span> s2 = in.<span class="tok-method">next</span>(); <span class="tok-cmt">// הקלט הוא: Java</span>
+
+<span class="tok-kw">if</span> (s1 == s2) {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"Equal!"</span>);
+} <span class="tok-kw">else</span> {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"Not Equal!"</span>);
+}</pre>
+                            </div>
+
+                            <div class="mt-5 flex flex-wrap gap-3">
+                                <button onclick="toggleRiddleAnswer()" id="riddle-btn" class="px-6 py-3 bg-blue-700 hover:bg-blue-800 text-white font-extrabold rounded-xl text-lg shadow transition">
+                                    👁️ חשוף את הפלט וההסבר
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Interactive Explanation Box -->
+                        <div class="lg:col-span-5">
+                            <div id="riddle-placeholder" class="bg-slate-100 border-2 border-dashed border-slate-400 rounded-xl p-8 text-center">
+                                <p class="text-2xl font-extrabold text-slate-700 mb-2">מה דעתכם?</p>
+                                <p class="text-lg text-slate-600">האם יודפס <span class="code-ltr font-bold">Equal!</span> או <span class="code-ltr font-bold">Not Equal!</span>?</p>
+                            </div>
+
+                            <div id="riddle-answer" class="hidden bg-red-50 border-2 border-red-400 rounded-xl p-6 space-y-4">
+                                <div class="flex items-center gap-3">
+                                    <span class="bg-red-700 text-white font-black px-3 py-1 rounded-lg text-lg">פלט מפתיע:</span>
+                                    <span class="code-ltr text-2xl font-black text-red-800">Not Equal!</span>
+                                </div>
+                                <p class="text-lg text-slate-900 font-bold">
+                                    למה זה קרה?!
+                                </p>
+                                <ul class="space-y-2.5 text-base md:text-lg text-slate-800">
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-blue-700">•</span>
+                                        <span>טיפוסים פרימיטיביים (<span class="code-ltr font-bold">int, char, boolean</span>) שומרים את <b>הערך עצמו</b> בתא הזיכרון.</span>
+                                    </li>
+                                    <li class="flex items-start gap-2">
+                                        <span class="font-black text-red-700">•</span>
+                                        <span><span class="code-ltr font-bold">String</span> הוא <b>אובייקט</b>! המשתנה שומר רק <b>כתובת בזיכרון</b> (הפניה) למקום שבו הטקסט נמצא.</span>
+                                    </li>
+                                </ul>
+
+                                <!-- Memory Visual Diagram -->
+                                <div class="bg-white border-2 border-slate-300 rounded-lg p-4 mt-2">
+                                    <div class="text-sm font-extrabold text-slate-600 mb-2">איך זה נראה בזיכרון המחשב:</div>
+                                    <div class="space-y-2 code-ltr text-sm md:text-base">
+                                        <div class="flex items-center justify-between bg-blue-50 border border-blue-300 px-3 py-1.5 rounded">
+                                            <span class="font-bold">s1 [כתובת #104]</span>
+                                            <span>──▶</span>
+                                            <span class="bg-amber-100 border border-amber-400 px-2 py-0.5 rounded font-bold">"Java"</span>
+                                        </div>
+                                        <div class="flex items-center justify-between bg-purple-50 border border-purple-300 px-3 py-1.5 rounded">
+                                            <span class="font-bold">s2 [כתובת #892]</span>
+                                            <span>──▶</span>
+                                            <span class="bg-amber-100 border border-amber-400 px-2 py-0.5 rounded font-bold">"Java"</span>
+                                        </div>
+                                    </div>
+                                    <p class="text-sm font-bold text-red-700 mt-2">
+                                        האופרטור <span class="code-ltr">==</span> משווה כתובות (<span class="code-ltr">#104 != #892</span>) ולא את התוכן!
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 3: STRING EQUALITY (equals)          -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        השוואת שוויון בין מחרוזות: <span class="code-ltr text-blue-700">equals</span>
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        כדי לבדוק האם <b>התוכן</b> של שתי מחרוזות זהה לחלוטין, משתמשים בפעולה <span class="code-ltr font-bold text-blue-700">equals</span>.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <!-- Syntax & Code Example -->
+                        <div class="space-y-4">
+                            <div class="bg-blue-50 border-2 border-blue-300 rounded-xl p-5">
+                                <div class="text-sm font-extrabold text-blue-900 uppercase mb-1">תחביר וערך מוחזר</div>
+                                <div class="code-ltr text-xl font-bold text-slate-900 mb-2">
+                                    str1.<span class="tok-method">equals</span>(str2)
+                                </div>
+                                <p class="text-lg text-slate-800">
+                                    מחזירה ערך מסוג <span class="code-ltr font-bold text-blue-800 bg-white px-2 py-0.5 rounded border border-blue-200">boolean</span> (<span class="code-ltr font-bold">true</span> אם המחרוזות זהות תו-אחר-תו, אחרת <span class="code-ltr font-bold">false</span>).
+                                </p>
+                            </div>
+
+                            <div class="code-box code-ltr p-5 text-lg leading-relaxed">
+<pre><span class="tok-type">String</span> password = <span class="tok-str">"Secret123"</span>;
+<span class="tok-type">String</span> input = in.<span class="tok-method">next</span>();
+
+<span class="tok-kw">if</span> (password.<span class="tok-method">equals</span>(input)) {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"ברוך הבא!"</span>);
+} <span class="tok-kw">else</span> {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"סיסמה שגויה"</span>);
+}</pre>
+                            </div>
+                        </div>
+
+                        <!-- Comparison Table: Primitives vs String -->
+                        <div class="flex flex-col justify-between">
+                            <div class="border-2 border-slate-300 rounded-xl overflow-hidden shadow-sm">
+                                <table class="w-full text-right border-collapse">
+                                    <thead>
+                                        <tr class="bg-slate-800 text-white text-lg">
+                                            <th class="p-4 border-b border-slate-600">סוג המשתנה</th>
+                                            <th class="p-4 border-b border-slate-600">איך משווים?</th>
+                                            <th class="p-4 border-b border-slate-600">דוגמה</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody class="text-lg divide-y-2 divide-slate-200 bg-white">
+                                        <tr>
+                                            <td class="p-4 font-bold">
+                                                טיפוסים פרימיטיביים<br>
+                                                <span class="code-ltr text-sm font-normal text-slate-600">int, double, char, boolean</span>
+                                            </td>
+                                            <td class="p-4 font-black text-teal-800 code-ltr text-xl">== , !=</td>
+                                            <td class="p-4 code-ltr font-semibold">ch == 'a'<br>num == 5</td>
+                                        </tr>
+                                        <tr class="bg-blue-50/70">
+                                            <td class="p-4 font-bold">
+                                                מחרוזת (אובייקט)<br>
+                                                <span class="code-ltr text-sm font-normal text-blue-800">String</span>
+                                            </td>
+                                            <td class="p-4 font-black text-blue-700 code-ltr text-xl">.equals()</td>
+                                            <td class="p-4 code-ltr font-semibold">s1.equals(s2)<br>!s1.equals(s2)</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <div class="mt-4 bg-amber-50 border-r-4 border-amber-500 p-4 rounded-lg">
+                                <p class="text-lg font-bold text-amber-950">
+                                    💡 שימו לב: הפעולה <span class="code-ltr">equals</span> רגישה לאותיות גדולות וקטנות!
+                                </p>
+                                <p class="text-base text-slate-800 mt-1">
+                                    הביטוי <span class="code-ltr font-bold">"Java".equals("java")</span> יחזיר <span class="code-ltr font-bold text-red-700">false</span>.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 4: LEXICOGRAPHICAL (compareTo)       -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="3">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        השוואה מילונית (לקסיקוגרפית): <span class="code-ltr text-teal-700">compareTo</span>
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        איך נדע איזו מילה מופיעה קודם במילון (סדר אלפביתי)? הפעולה מחזירה מספר שלם (<span class="code-ltr font-bold">int</span>).
+                    </p>
+
+                    <!-- Visual 3-case breakdown -->
+                    <div class="code-box code-ltr p-4 text-center text-xl md:text-2xl font-bold mb-6 bg-slate-50">
+                        <span class="text-blue-700">int</span> res = s1.<span class="tok-method">compareTo</span>(s2);
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-5 mb-6">
+                        <!-- Case < 0 -->
+                        <div class="bg-emerald-50 border-2 border-emerald-400 rounded-xl p-5">
+                            <div class="code-ltr text-2xl font-black text-emerald-800 mb-1">res &lt; 0 (שלילי)</div>
+                            <div class="text-lg font-extrabold text-slate-900 mb-2">s1 קודמת ל-s2 במילון</div>
+                            <div class="code-ltr bg-white border border-emerald-300 rounded-lg p-3 text-base">
+                                "Apple".<span class="tok-method">compareTo</span>("Banana")<br>
+                                <span class="text-emerald-700 font-bold">// מחזיר מספר שלילי (-1)</span>
+                            </div>
+                        </div>
+
+                        <!-- Case == 0 -->
+                        <div class="bg-blue-50 border-2 border-blue-400 rounded-xl p-5">
+                            <div class="code-ltr text-2xl font-black text-blue-800 mb-1">res == 0 (אפס)</div>
+                            <div class="text-lg font-extrabold text-slate-900 mb-2">המחרוזות זהות לחלוטין</div>
+                            <div class="code-ltr bg-white border border-blue-300 rounded-lg p-3 text-base">
+                                "Cat".<span class="tok-method">compareTo</span>("Cat")<br>
+                                <span class="text-blue-700 font-bold">// מחזיר 0</span>
+                            </div>
+                        </div>
+
+                        <!-- Case > 0 -->
+                        <div class="bg-purple-50 border-2 border-purple-400 rounded-xl p-5">
+                            <div class="code-ltr text-2xl font-black text-purple-800 mb-1">res &gt; 0 (חיובי)</div>
+                            <div class="text-lg font-extrabold text-slate-900 mb-2">s1 מופיעה אחרי s2 במילון</div>
+                            <div class="code-ltr bg-white border border-purple-300 rounded-lg p-3 text-base">
+                                "Zebra".<span class="tok-method">compareTo</span>("Dog")<br>
+                                <span class="text-purple-700 font-bold">// מחזיר מספר חיובי</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ASCII Warning Box -->
+                    <div class="bg-red-50 border-2 border-red-300 rounded-xl p-5 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                        <div>
+                            <h3 class="text-xl font-black text-red-800 mb-1">⚠️ מלכודת טבלת ASCII: אותיות גדולות מול קטנות!</h3>
+                            <p class="text-lg text-slate-800">
+                                במחשב, <b>כל</b> האותיות הגדולות (<span class="code-ltr font-bold">'A'-'Z'</span>, קודים 65–90) מופיעות <b>לפני</b> האותיות הקטנות (<span class="code-ltr font-bold">'a'-'z'</span>, קודים 97–122).
+                            </p>
+                        </div>
+                        <div class="code-box code-ltr px-4 py-3 text-base font-bold shrink-0 border-red-300">
+                            "Zebra".<span class="tok-method">compareTo</span>("apple") &lt; 0 !
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 5: ANATOMY OF A STRING (charAt)      -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="4">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        אנטומיה של מחרוזת: <span class="code-ltr text-indigo-700">length()</span> ו-<span class="code-ltr text-indigo-700">charAt(i)</span>
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        מחרוזת היא רצף של תווים ממוספרים (אינדקסים). <span class="font-extrabold text-red-700">הספירה תמיד מתחילה מ-0!</span>
+                    </p>
+
+                    <!-- Interactive Array Visualization -->
+                    <div class="bg-slate-50 border-2 border-slate-300 rounded-2xl p-6 mb-6">
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+                            <div class="code-ltr text-2xl font-bold">
+                                <span class="tok-type">String</span> word = <span class="tok-str">"HELLO"</span>;
+                            </div>
+                            <div class="bg-indigo-100 border border-indigo-300 px-4 py-1.5 rounded-lg text-lg font-extrabold text-indigo-950">
+                                אורך המחרוזת: <span class="code-ltr">word.length() == 5</span>
+                            </div>
+                        </div>
+
+                        <p class="text-base font-bold text-slate-600 mb-3">👆 לחצו על אחד התאים כדי לבדוק את הפעולה <span class="code-ltr">charAt</span>:</p>
+
+                        <!-- Character Boxes -->
+                        <div class="flex justify-center gap-3 md:gap-5 my-4 code-ltr" id="char-boxes">
+                            <button onclick="selectCharIndex(0)" class="char-btn group flex flex-col items-center focus:outline-none">
+                                <span class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-blue-700 text-white border-4 border-blue-900 rounded-xl shadow-md transition transform group-hover:-translate-y-1">'H'</span>
+                                <span class="mt-2 text-lg font-extrabold text-blue-800 bg-blue-100 px-3 py-0.5 rounded-md">0</span>
+                            </button>
+                            <button onclick="selectCharIndex(1)" class="char-btn group flex flex-col items-center focus:outline-none">
+                                <span class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-white text-slate-900 border-2 border-slate-400 rounded-xl shadow-sm transition transform group-hover:-translate-y-1">'E'</span>
+                                <span class="mt-2 text-lg font-bold text-slate-700 px-3 py-0.5 rounded-md">1</span>
+                            </button>
+                            <button onclick="selectCharIndex(2)" class="char-btn group flex flex-col items-center focus:outline-none">
+                                <span class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-white text-slate-900 border-2 border-slate-400 rounded-xl shadow-sm transition transform group-hover:-translate-y-1">'L'</span>
+                                <span class="mt-2 text-lg font-bold text-slate-700 px-3 py-0.5 rounded-md">2</span>
+                            </button>
+                            <button onclick="selectCharIndex(3)" class="char-btn group flex flex-col items-center focus:outline-none">
+                                <span class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-white text-slate-900 border-2 border-slate-400 rounded-xl shadow-sm transition transform group-hover:-translate-y-1">'L'</span>
+                                <span class="mt-2 text-lg font-bold text-slate-700 px-3 py-0.5 rounded-md">3</span>
+                            </button>
+                            <button onclick="selectCharIndex(4)" class="char-btn group flex flex-col items-center focus:outline-none">
+                                <span class="w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-white text-slate-900 border-2 border-slate-400 rounded-xl shadow-sm transition transform group-hover:-translate-y-1">'O'</span>
+                                <span class="mt-2 text-lg font-bold text-slate-700 px-3 py-0.5 rounded-md">4</span>
+                            </button>
+                        </div>
+
+                        <!-- Live Output Display -->
+                        <div id="char-inspector" class="mt-4 bg-white border-2 border-blue-400 rounded-xl p-4 flex flex-wrap items-center justify-between gap-4">
+                            <div class="code-ltr text-xl md:text-2xl font-bold">
+                                <span class="tok-kw">char</span> ch = word.<span class="tok-method">charAt</span>(<span id="insp-idx" class="text-blue-700">0</span>); 
+                                <span class="text-slate-500 mx-2">//</span> 
+                                <span id="insp-val" class="tok-str">'H'</span>
+                            </div>
+                            <span id="insp-note" class="bg-blue-100 text-blue-900 font-bold px-3 py-1 rounded-lg text-base">
+                                התו הראשון במחרוזת נמצא תמיד באינדקס 0
+                            </span>
+                        </div>
+                    </div>
+
+                    <!-- Two Golden Rules -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-4">
+                            <div class="font-black text-lg text-amber-950 mb-1">1. האינדקס האחרון</div>
+                            <p class="text-base md:text-lg text-slate-800">
+                                אם האורך הוא <span class="code-ltr font-bold">5</span>, האינדקס האחרון הוא <span class="code-ltr font-bold text-red-700">4</span> (כלומר <span class="code-ltr font-bold">word.length() - 1</span>).
+                            </p>
+                        </div>
+                        <div class="bg-teal-50 border-2 border-teal-400 rounded-xl p-4">
+                            <div class="font-black text-lg text-teal-950 mb-1">2. הטיפוס המוחזר הוא <span class="code-ltr">char</span></div>
+                            <p class="text-base md:text-lg text-slate-800">
+                                תו בודד הוא טיפוס פרימיטיבי! לכן משווים אותו עם <span class="code-ltr font-black text-teal-800">==</span> (ולא עם <span class="code-ltr">equals</span>).
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 6: SCANNING WITH FOR LOOP            -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="5">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        סריקת מחרוזת בעזרת לולאת <span class="code-ltr text-blue-700">for</span>
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        השילוב של <span class="code-ltr font-bold">for</span>, <span class="code-ltr font-bold">length()</span> ו-<span class="code-ltr font-bold">charAt(i)</span> מאפשר לעבור על כל אות במילה.
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                        <!-- Standard Template -->
+                        <div class="lg:col-span-5 flex flex-col">
+                            <div class="bg-blue-700 text-white font-extrabold px-4 py-2 rounded-t-xl text-lg">
+                                📌 תבנית קבועה לסריקת מחרוזת (להעתיק!)
+                            </div>
+                            <div class="code-box code-ltr rounded-t-none border-t-0 p-5 text-lg leading-relaxed flex-grow flex flex-col justify-center">
+<pre><span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; str.<span class="tok-method">length</span>(); i++) {
+    <span class="tok-kw">char</span> ch = str.<span class="tok-method">charAt</span>(i);
+    
+    <span class="tok-cmt">// כאן מבצעים בדיקה על התו ch</span>
+}</pre>
+                            </div>
+                            <div class="mt-3 bg-slate-100 border border-slate-300 rounded-xl p-3.5 text-base text-slate-800 font-medium">
+                                שימו לב לתנאי העצירה: <span class="code-ltr font-bold text-blue-800">i &lt; str.length()</span> (קטן ממש, ללא שווה!).
+                            </div>
+                        </div>
+
+                        <!-- Guided Practice Example -->
+                        <div class="lg:col-span-7 flex flex-col">
+                            <div class="bg-teal-700 text-white font-extrabold px-4 py-2 rounded-t-xl text-lg">
+                                💻 דוגמה מודרכת: ספירת הופעות של האות <span class="code-ltr">'a'</span>
+                            </div>
+                            <div class="code-box code-ltr rounded-t-none border-t-0 p-5 text-base md:text-lg leading-relaxed flex-grow">
+<pre><span class="tok-type">Scanner</span> in = <span class="tok-kw">new</span> <span class="tok-type">Scanner</span>(System.in);
+<span class="tok-type">String</span> text = in.<span class="tok-method">next</span>();
+<span class="tok-kw">int</span> count = <span class="tok-num">0</span>;
+
+<span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; text.<span class="tok-method">length</span>(); i++) {
+    <span class="tok-kw">char</span> current = text.<span class="tok-method">charAt</span>(i);
+    <span class="tok-kw">if</span> (current == <span class="tok-str">'a'</span>) {
+        count++;
+    }
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"Count: "</span> + count);</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 7: COMMON PITFALLS                   -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="6">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-red-700 mb-2">
+                        🚨 זהירות! 3 טעויות נפוצות (ובאגים קלאסיים)
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        הכירו את השגיאות הכי נפוצות בכיתה כדי שתדעו לזהות ולתקן אותן מיד:
+                    </p>
+
+                    <div class="space-y-4">
+                        <!-- Pitfall 1 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 border-2 border-slate-300 rounded-xl p-4 items-center">
+                            <div class="bg-red-50 border-2 border-red-300 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-red-700 mb-1">❌ שגיאה לוגית: שימוש ב-== על String</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">if (name == "Dana")</div>
+                            </div>
+                            <div class="bg-emerald-50 border-2 border-emerald-400 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-emerald-800 mb-1">✅ התיקון הנכון:</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">if (name.<span class="tok-method">equals</span>("Dana"))</div>
+                            </div>
+                        </div>
+
+                        <!-- Pitfall 2 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 border-2 border-slate-300 rounded-xl p-4 items-center">
+                            <div class="bg-red-50 border-2 border-red-300 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-red-700 mb-1">❌ שגיאת קומפילציה: equals על char</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">if (str.<span class="tok-method">charAt</span>(0).<span class="tok-method">equals</span>('A'))</div>
+                            </div>
+                            <div class="bg-emerald-50 border-2 border-emerald-400 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-emerald-800 mb-1">✅ התיקון הנכון (תו משווים עם ==):</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">if (str.<span class="tok-method">charAt</span>(0) == 'A')</div>
+                            </div>
+                        </div>
+
+                        <!-- Pitfall 3 -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 bg-slate-50 border-2 border-slate-300 rounded-xl p-4 items-center">
+                            <div class="bg-red-50 border-2 border-red-300 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-red-700 mb-1">❌ שגיאת ריצה: חריגה מגבולות המחרוזת</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">for (int i = 0; i <span class="bg-red-200 px-1 rounded">&lt;=</span> str.<span class="tok-method">length</span>(); i++)</div>
+                                <div class="code-ltr text-xs font-bold text-red-700 mt-1">StringIndexOutOfBoundsException!</div>
+                            </div>
+                            <div class="bg-emerald-50 border-2 border-emerald-400 rounded-lg p-3.5">
+                                <div class="text-sm font-black text-emerald-800 mb-1">✅ התיקון הנכון (קטן ממש):</div>
+                                <div class="code-ltr text-lg font-bold text-slate-900">for (int i = 0; i <span class="bg-emerald-200 px-1 rounded">&lt;</span> str.<span class="tok-method">length</span>(); i++)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================== -->
+            <!-- SLIDE 8: INDEPENDENT TIERED PRACTICE       -->
+            <!-- ========================================== -->
+            <section class="slide-view" data-slide="7">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        ⌨️ תרגול עצמאי בכיתה (מדורג)
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        פתחו את סביבת העבודה וכתבו תוכניות עבור המשימות הבאות. לחצו על "הצג פתרון" לבדיקה:
+                    </p>
+
+                    <div class="space-y-5">
+                        <!-- Exercise 1 -->
+                        <div class="border-2 border-emerald-400 bg-emerald-50/40 rounded-xl p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 1 • בסיסי</span>
+                                    <span class="text-xl font-extrabold text-slate-950">סדר מילוני</span>
+                                </div>
+                                <button onclick="toggleSolution('sol-1')" class="px-4 py-1.5 bg-white hover:bg-emerald-100 text-emerald-900 font-bold border-2 border-emerald-600 rounded-lg text-base transition">
+                                    הצג / הסתר פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-3">
+                                כתבו תוכנית הקולטת <b>שתי מילים</b> ומדפיסה את המילה שמופיעה ראשונה במילון, או הודעה <span class="code-ltr font-bold">"Same"</span> אם הן זהות.
+                            </p>
+                            <div id="sol-1" class="hidden mt-4 code-box code-ltr p-4 text-base">
+<pre><span class="tok-type">String</span> w1 = in.<span class="tok-method">next</span>();
+<span class="tok-type">String</span> w2 = in.<span class="tok-method">next</span>();
+<span class="tok-kw">int</span> res = w1.<span class="tok-method">compareTo</span>(w2);
+<span class="tok-kw">if</span> (res &lt; <span class="tok-num">0</span>) System.out.<span class="tok-method">println</span>(w1);
+<span class="tok-kw">else if</span> (res &gt; <span class="tok-num">0</span>) System.out.<span class="tok-method">println</span>(w2);
+<span class="tok-kw">else</span> System.out.<span class="tok-method">println</span>(<span class="tok-str">"Same"</span>);</pre>
+                            </div>
+                        </div>
+
+                        <!-- Exercise 2 -->
+                        <div class="border-2 border-blue-400 bg-blue-50/40 rounded-xl p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 2 • בינוני</span>
+                                    <span class="text-xl font-extrabold text-slate-950">מונה תווים</span>
+                                </div>
+                                <button onclick="toggleSolution('sol-2')" class="px-4 py-1.5 bg-white hover:bg-blue-100 text-blue-900 font-bold border-2 border-blue-600 rounded-lg text-base transition">
+                                    הצג / הסתר פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-3">
+                                כתבו תוכנית הקולטת מחרוזת ותו (<span class="code-ltr font-bold">char ch = in.next().charAt(0);</span>), וסופרת ומדפיסה כמה פעמים התו מופיע במחרוזת.
+                            </p>
+                            <div id="sol-2" class="hidden mt-4 code-box code-ltr p-4 text-base">
+<pre><span class="tok-type">String</span> s = in.<span class="tok-method">next</span>();
+<span class="tok-kw">char</span> target = in.<span class="tok-method">next</span>().<span class="tok-method">charAt</span>(<span class="tok-num">0</span>);
+<span class="tok-kw">int</span> count = <span class="tok-num">0</span>;
+<span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; s.<span class="tok-method">length</span>(); i++) {
+    <span class="tok-kw">if</span> (s.<span class="tok-method">charAt</span>(i) == target) count++;
+}
+System.out.<span class="tok-method">println</span>(count);</pre>
+                            </div>
+                        </div>
+
+                        <!-- Exercise 3 -->
+                        <div class="border-2 border-purple-400 bg-purple-50/40 rounded-xl p-5">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-purple-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 3 • אתגר</span>
+                                    <span class="text-xl font-extrabold text-slate-950">היפוך מחרוזת ופלינדרום</span>
+                                </div>
+                                <button onclick="toggleSolution('sol-3')" class="px-4 py-1.5 bg-white hover:bg-purple-100 text-purple-900 font-bold border-2 border-purple-600 rounded-lg text-base transition">
+                                    הצג / הסתר פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-3">
+                                כתבו תוכנית הקולטת מילה, בונה מחרוזת חדשה הפוכה (מהסוף להתחלה), מדפיסה אותה ובודקת האם המילה היא <b>פלינדרום</b> (כמו <span class="code-ltr font-bold">"level"</span>).
+                            </p>
+                            <div id="sol-3" class="hidden mt-4 code-box code-ltr p-4 text-base">
+<pre><span class="tok-type">String</span> s = in.<span class="tok-method">next</span>();
+<span class="tok-type">String</span> rev = <span class="tok-str">""</span>;
+<span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = s.<span class="tok-method">length</span>() - <span class="tok-num">1</span>; i &gt;= <span class="tok-num">0</span>; i--) {
+    rev = rev + s.<span class="tok-method">charAt</span>(i);
+}
+System.out.<span class="tok-method">println</span>(rev);
+<span class="tok-kw">if</span> (s.<span class="tok-method">equals</span>(rev)) System.out.<span class="tok-method">println</span>(<span class="tok-str">"Palindrome!"</span>);</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Bottom Keyboard Hint Bar -->
+    <footer class="bg-white border-t border-slate-300 py-2 px-4 text-center text-sm text-slate-600 font-medium">
+        קיצורי מקלדת למורה: חצים <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">→</kbd> / <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">←</kbd> למעבר בין שקופיות • <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">+</kbd> / <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">-</kbd> להגדלה והקטנה • <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">0</kbd> לאיפוס גודל
+    </footer>
+
+    <script>
+        // --- State Management ---
+        let currentSlide = 0;
+        let currentZoom = 1.0;
+        const slides = document.querySelectorAll('.slide-view');
+        const totalSlides = slides.length;
+
+        // --- Navigation Functions ---
+        function updateSlideUI() {
+            slides.forEach((slide, index) => {
+                slide.classList.toggle('active', index === currentSlide);
+            });
+
+            document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+            document.getElementById('slide-selector').value = currentSlide;
+            document.getElementById('btn-prev').disabled = (currentSlide === 0);
+            document.getElementById('btn-next').disabled = (currentSlide === totalSlides - 1);
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlideUI();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideUI();
+            }
+        }
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlideUI();
+            }
+        }
+
+        // --- Zoom Controls ---
+        function applyZoom() {
+            // Clamp zoom between 70% and 160%
+            currentZoom = Math.min(1.6, Math.max(0.7, Math.round(currentZoom * 10) / 10));
+            document.documentElement.style.setProperty('--zoom-factor', currentZoom);
+            document.getElementById('zoom-indicator').textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function changeZoom(delta) {
+            currentZoom += delta;
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        // --- Fullscreen Toggle ---
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else {
+                if (document.exitFullscreen) {
+                    document.exitFullscreen();
+                }
+            }
+        }
+
+        // --- Interactive Slide 2: Reveal Riddle ---
+        function toggleRiddleAnswer() {
+            const placeholder = document.getElementById('riddle-placeholder');
+            const answer = document.getElementById('riddle-answer');
+            const btn = document.getElementById('riddle-btn');
+
+            if (answer.classList.contains('hidden')) {
+                placeholder.classList.add('hidden');
+                answer.classList.remove('hidden');
+                btn.textContent = '🙈 הסתר הסבר';
+            } else {
+                answer.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+                btn.textContent = '👁️ חשוף את הפלט וההסבר';
+            }
+        }
+
+        // --- Interactive Slide 5: charAt Inspector ---
+        const wordChars = ['H', 'E', 'L', 'L', 'O'];
+        const charNotes = [
+            "התו הראשון במחרוזת נמצא תמיד באינדקס 0",
+            "התו השני במחרוזת (אינדקס 1)",
+            "התו השלישי במחרוזת (אינדקס 2)",
+            "התו הרביעי במחרוזת (אינדקס 3)",
+            "התו האחרון נמצא באינדקס word.length() - 1 (כלומר 4)"
+        ];
+
+        function selectCharIndex(idx) {
+            const buttons = document.querySelectorAll('.char-btn');
+            buttons.forEach((btn, i) => {
+                const box = btn.querySelector('span:first-child');
+                const label = btn.querySelector('span:last-child');
+                if (i === idx) {
+                    box.className = "w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-blue-700 text-white border-4 border-blue-900 rounded-xl shadow-md transition transform -translate-y-1";
+                    label.className = "mt-2 text-lg font-extrabold text-blue-800 bg-blue-100 px-3 py-0.5 rounded-md";
+                } else {
+                    box.className = "w-16 h-16 md:w-20 md:h-20 flex items-center justify-center text-3xl md:text-4xl font-black bg-white text-slate-900 border-2 border-slate-400 rounded-xl shadow-sm transition transform group-hover:-translate-y-1";
+                    label.className = "mt-2 text-lg font-bold text-slate-700 px-3 py-0.5 rounded-md";
+                }
+            });
+
+            document.getElementById('insp-idx').textContent = idx;
+            document.getElementById('insp-val').textContent = `'${wordChars[idx]}'`;
+            document.getElementById('insp-note').textContent = charNotes[idx];
+        }
+
+        // --- Interactive Slide 8: Solutions Accordion ---
+        function toggleSolution(id) {
+            const el = document.getElementById(id);
+            el.classList.toggle('hidden');
+        }
+
+        // --- Keyboard Shortcuts ---
+        document.addEventListener('keydown', (e) => {
+            // Ignore shortcuts if user is focused inside the dropdown select
+            if (document.activeElement.tagName === 'SELECT') return;
+
+            // RTL Navigation: Left Arrow goes Forward, Right Arrow goes Back
+            if (e.key === 'ArrowLeft' || e.key === 'PageDown') {
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === '+' || e.key === '=') {
+                e.preventDefault();
+                changeZoom(0.1);
+            } else if (e.key === '-' || e.key === '_') {
+                e.preventDefault();
+                changeZoom(-0.1);
+            } else if (e.key === '0') {
+                e.preventDefault();
+                resetZoom();
+            }
+        });
+
+        // Initialize UI on load
+        updateSlideUI();
+    </script>
+</body>
+</html>
