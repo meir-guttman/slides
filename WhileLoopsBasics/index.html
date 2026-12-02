@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>לולאת while בשפת Java - שיעור כפול לכיתה י'</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Heebo for Hebrew & Fira Code for Java -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@500;600;700&family=Heebo:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Heebo', 'sans-serif'],
+                        mono: ['Fira Code', 'monospace'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --zoom-factor: 1;
+        }
+
+        body {
+            background-color: #F8FAFC;
+            color: #0F172A;
+            font-family: 'Heebo', sans-serif;
+            overflow-x: hidden;
+        }
+
+        /* Scalable container for slide content */
+        #slide-scaler {
+            zoom: var(--zoom-factor);
+            -moz-transform: scale(var(--zoom-factor));
+            -moz-transform-origin: top center;
+            transition: zoom 0.15s ease-out, transform 0.15s ease-out;
+        }
+
+        /* Strictly LTR for all Java code blocks */
+        .code-ltr {
+            direction: ltr;
+            text-align: left;
+            font-family: 'Fira Code', monospace;
+        }
+
+        /* High-contrast light syntax highlighting on #F1F5F9 slate background */
+        .code-box {
+            background-color: #F1F5F9;
+            border: 2px solid #CBD5E1;
+            border-radius: 0.75rem;
+            box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+            color: #0F172A;
+        }
+
+        .tok-kw { color: #1D4ED8; font-weight: 700; }      /* Keywords: while, if, else, for, int */
+        .tok-type { color: #047857; font-weight: 700; }    /* Types: Scanner, System */
+        .tok-str { color: #B45309; font-weight: 600; }     /* Strings: "Hello" */
+        .tok-method { color: #6D28D9; font-weight: 600; }  /* Methods: nextInt, println */
+        .tok-num { color: #BE123C; font-weight: 600; }     /* Numbers: 0, 10, 42 */
+        .tok-cmt { color: #475569; font-style: italic; }   /* Comments */
+
+        /* Slide transitions */
+        .slide-view {
+            display: none;
+            animation: fadeIn 0.25s ease-out;
+        }
+        .slide-view.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-50 text-slate-900 selection:bg-blue-200 selection:text-blue-900">
+
+    <!-- Top Control Bar -->
+    <header class="sticky top-0 z-50 bg-white border-b-2 border-slate-300 shadow-sm px-4 py-2.5">
+        <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+            
+            <!-- Right: Part Indicator & Slide Selector -->
+            <div class="flex items-center gap-2.5 flex-wrap">
+                <span id="part-badge" class="bg-blue-700 text-white font-extrabold px-3 py-1 rounded-lg text-sm tracking-wide shadow-sm">
+                    חלק א' (45 דק')
+                </span>
+                <div class="relative">
+                    <select id="slide-selector" onchange="goToSlide(parseInt(this.value))" 
+                            aria-label="בחר שקופית"
+                            class="bg-slate-100 hover:bg-slate-200 text-slate-900 font-bold border-2 border-slate-300 rounded-lg px-3 py-1.5 text-sm md:text-base cursor-pointer focus:outline-none focus:border-blue-600 max-w-[260px] sm:max-w-none">
+                        <option value="0">1. פתיחה ומטרות השיעור הכפול</option>
+                        <option value="1">2. מתי לולאת for לא מספיקה?</option>
+                        <option value="2">3. המבנה של לולאת while (והקשר ל-for)</option>
+                        <option value="3">4. הדגמה 1: משחק הניחושים</option>
+                        <option value="4">5. התנסות מהירה במחשבים (10 דקות)</option>
+                        <option value="5">6. חלק ב' – הגבלת קלט וקלט זקיף</option>
+                        <option value="6">7. הדגמה 3: פירוק ספרות של מספר</option>
+                        <option value="7">8. תרגול עצמאי מדורג (20 דקות)</option>
+                        <option value="8">9. מצאו את הבאג! (אבחון טעויות)</option>
+                        <option value="9">10. סיכום השיעור ושאלת יציאה</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Center: Projector Zoom Controls -->
+            <div class="flex items-center gap-1.5 bg-slate-100 border-2 border-slate-300 rounded-xl p-1" title="קיצורי מקלדת: + להגדלה, - להקטנה, 0 לאיפוס">
+                <span class="text-xs font-bold text-slate-600 px-2 hidden lg:inline">גודל תצוגה:</span>
+                <button onclick="changeZoom(-0.1)" class="px-3 py-1 bg-white hover:bg-blue-50 active:bg-blue-100 text-slate-900 font-extrabold border border-slate-300 rounded-lg text-sm md:text-base shadow-sm transition" title="הקטן תצוגה (-)">
+                    הקטן -
+                </button>
+                <button onclick="resetZoom()" id="zoom-indicator" class="px-2.5 py-1 bg-slate-200 hover:bg-slate-300 text-slate-900 font-mono font-bold rounded-lg text-sm min-w-[58px] text-center transition" title="אפס גודל ל-100% (0)">
+                    100%
+                </button>
+                <button onclick="changeZoom(0.1)" class="px-3 py-1 bg-white hover:bg-blue-50 active:bg-blue-100 text-slate-900 font-extrabold border border-slate-300 rounded-lg text-sm md:text-base shadow-sm transition" title="הגדל תצוגה (+)">
+                    הגדל +
+                </button>
+            </div>
+
+            <!-- Left: Navigation & Fullscreen -->
+            <div class="flex items-center gap-2">
+                <button id="btn-prev" onclick="prevSlide()" class="flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-slate-100 disabled:opacity-40 disabled:pointer-events-none text-slate-900 font-bold border-2 border-slate-300 rounded-lg shadow-sm transition">
+                    <span>→</span>
+                    <span>הקודם</span>
+                </button>
+                
+                <span id="slide-counter" class="font-bold text-slate-800 px-1.5 text-sm md:text-base whitespace-nowrap">
+                    1 / 10
+                </span>
+
+                <button id="btn-next" onclick="nextSlide()" class="flex items-center gap-1 px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 disabled:opacity-40 disabled:pointer-events-none text-white font-bold border-2 border-blue-800 rounded-lg shadow-sm transition">
+                    <span>הבא</span>
+                    <span>←</span>
+                </button>
+
+                <button onclick="toggleFullscreen()" class="p-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-300 rounded-lg hidden md:inline-flex" title="מסך מלא">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                    </svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Presentation Area -->
+    <main class="flex-grow flex flex-col justify-center py-6 px-4 md:px-8">
+        <div id="slide-scaler" class="max-w-6xl w-full mx-auto">
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 1: TITLE SLIDE                                       -->
+            <!-- ========================================================== -->
+            <section class="slide-view active" data-slide="0" data-part="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-8 md:p-12 shadow-md">
+                    <div class="inline-block bg-blue-100 text-blue-900 font-extrabold px-4 py-1.5 rounded-full text-base mb-4 border border-blue-300">
+                        כיתה י' • יסודות מדעי המחשב • שיעור כפול (90 דקות)
+                    </div>
+                    <h1 class="text-4xl md:text-6xl font-black text-slate-950 leading-tight mb-4">
+                        לולאת <span class="code-ltr text-blue-700">while</span> בשפת Java
+                    </h1>
+                    <p class="text-xl md:text-2xl text-slate-700 font-medium mb-8">
+                        איך כותבים תוכנית שרצה כל עוד לא קרה תנאי מסוים — גם כשלא יודעים מראש כמה חזרות יידרשו?
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6">
+                        <div class="bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-6 shadow-sm">
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="bg-blue-700 text-white font-black px-3.5 py-1 rounded-xl text-lg">חלק א' (45 דק')</span>
+                                <h3 class="text-2xl font-black text-slate-900">ההיגיון, התחביר ומשחק הניחושים</h3>
+                            </div>
+                            <ul class="space-y-2 text-lg text-slate-800 font-medium">
+                                <li>• מתי לולאת <span class="code-ltr font-bold">for</span> כבר לא מספיקה?</li>
+                                <li>• תחביר לולאת <span class="code-ltr font-bold">while</span> והקשר הישיר ל-<span class="code-ltr font-bold">for</span>.</li>
+                                <li>• בניית משחק ניחושים + שדרוג במחשבים.</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-emerald-50/70 border-2 border-emerald-300 rounded-2xl p-6 shadow-sm">
+                            <div class="flex items-center gap-3 mb-3">
+                                <span class="bg-emerald-700 text-white font-black px-3.5 py-1 rounded-xl text-lg">חלק ב' (45 דק')</span>
+                                <h3 class="text-2xl font-black text-slate-900">תקינות קלט, קלט זקיף ופירוק ספרות</h3>
+                            </div>
+                            <ul class="space-y-2 text-lg text-slate-800 font-medium">
+                                <li>• הגבלת קלט (Validation) וקליטה עד זקיף (<span class="code-ltr font-bold">0</span> / <span class="code-ltr font-bold">-1</span>).</li>
+                                <li>• פירוק ספרות של מספר כשאורכו לא ידוע מראש.</li>
+                                <li>• תרגול עצמאי מדורג ואבחון באגים נפוצים.</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 2: THE CHALLENGE / HOOK                              -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="1" data-part="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            🤔 מתי לולאת <span class="code-ltr text-blue-700">for</span> לא מספיקה?
+                        </h2>
+                        <span class="bg-amber-100 text-amber-950 border border-amber-400 font-bold px-3.5 py-1 rounded-lg text-base">
+                            דיון פתיחה בכיתה
+                        </span>
+                    </div>
+
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        עד היום כתבנו לולאות כמו <span class="code-ltr font-bold bg-slate-100 px-2 py-0.5 rounded border border-slate-300">for (int i = 0; i &lt; 10; i++)</span>. נסו לחשוב איך נפתור את שתי הבעיות הבאות:
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6">
+                            <div class="text-2xl font-black text-blue-800 mb-2">תרחיש 1: קליטת ציונים עד זקיף</div>
+                            <p class="text-lg text-slate-800 leading-relaxed">
+                                מורה מקלידה למחשב ציונים של תלמידים, ובסיום מקלידה <span class="code-ltr font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">-1</span> כדי לעצור.<br>
+                                <b>הבעיה:</b> המחשב לא יודע מראש אם הוקלדו 3 ציונים או 40 ציונים!
+                            </p>
+                        </div>
+
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6">
+                            <div class="text-2xl font-black text-emerald-800 mb-2">תרחיש 2: משחק הניחושים</div>
+                            <p class="text-lg text-slate-800 leading-relaxed">
+                                המחשב בוחר מספר סודי, ולשחקן יש <b>ניסיונות ללא הגבלה</b> עד שינחש את המספר הנכון.<br>
+                                <b>הבעיה:</b> שחקן אחד יפגע בניסיון הראשון, ואחר יזדקק ל-15 ניסיונות!
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center mb-4">
+                        <button onclick="toggleReveal('slide2-insight', this, '💡 חשוף את המסקנה', '🙈 הסתר מסקנה')" 
+                                class="px-6 py-3 bg-blue-700 hover:bg-blue-800 text-white font-extrabold rounded-xl text-lg shadow transition">
+                            💡 חשוף את המסקנה
+                        </button>
+                    </div>
+
+                    <div id="slide2-insight" class="hidden bg-amber-50 border-2 border-amber-400 rounded-xl p-6 text-center shadow-sm">
+                        <p class="text-xl md:text-2xl font-black text-amber-950 mb-2">
+                            בלולאת <span class="code-ltr text-blue-800">for</span> אנחנו חייבים לדעת מראש כמה פעמים הלולאה תרוץ.
+                        </p>
+                        <p class="text-lg md:text-xl text-slate-900 font-bold">
+                            כשמספר החזרות תלוי בתנאי בזמן ריצה ("המשך לרוץ כל עוד לא קרה X") – נשתמש בלולאת <span class="code-ltr text-blue-800 underline">while</span>!
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 3: SYNTAX & COMPARISON TO FOR                        -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="2" data-part="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            המבנה של לולאת <span class="code-ltr text-blue-700">while</span> (והקשר ל-<span class="code-ltr text-emerald-700">for</span>)
+                        </h2>
+                        <button onclick="toggleReveal('slide3-compare-box', this, '👁️ הצג השוואת קוד for מול while', '🙈 הסתר השוואת קוד')" 
+                                class="px-4 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-sm md:text-base shadow transition">
+                            👁️ הצג השוואת קוד for מול while
+                        </button>
+                    </div>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        כל לולאת <span class="code-ltr font-bold">while</span> תקינה נשענת על <b>שלושה עוגנים</b> שחייבים להופיע:
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+                        <!-- Right Column: Three Anchors Cards -->
+                        <div class="lg:col-span-5 space-y-3.5">
+                            <div class="bg-emerald-50 border-r-8 border-emerald-600 rounded-xl p-4 shadow-sm">
+                                <div class="text-lg font-black text-emerald-950">1. אתחול לפני הלולאה</div>
+                                <p class="text-base text-slate-800 mt-1">
+                                    למשתנה שמופיע בתנאי חייב להיות ערך התחלתי (<span class="code-ltr font-bold">int i = 0;</span>) <b>לפני</b> הכניסה ל-<span class="code-ltr font-bold">while</span>.
+                                </p>
+                            </div>
+
+                            <div class="bg-blue-50 border-r-8 border-blue-600 rounded-xl p-4 shadow-sm">
+                                <div class="text-lg font-black text-blue-950">2. תנאי להמשך הריצה (כל עוד <span class="code-ltr">true</span>)</div>
+                                <p class="text-base text-slate-800 mt-1">
+                                    הלולאה רצה כל עוד התנאי מתקיים. אם התנאי <span class="code-ltr font-bold text-red-700">false</span> מההתחלה — היא תרוץ <b>0 פעמים</b>.
+                                </p>
+                            </div>
+
+                            <div class="bg-amber-50 border-r-8 border-amber-600 rounded-xl p-4 shadow-sm">
+                                <div class="text-lg font-black text-amber-950">3. עדכון המשתנה בתוך הלולאה</div>
+                                <p class="text-base text-slate-800 mt-1">
+                                    חובה לקדם או לעדכן את המשתנה בתוך הבלוק (<span class="code-ltr font-bold">i++;</span>), אחרת ניקלע ל<b>לולאה אינסופית</b>!
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Left/Main Column: Side-by-side for vs while code -->
+                        <div class="lg:col-span-7 space-y-4">
+                            <div id="slide3-compare-box" class="hidden space-y-4">
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                    <!-- Known FOR loop -->
+                                    <div class="flex flex-col">
+                                        <div class="bg-slate-800 text-white font-extrabold px-4 py-2 rounded-t-xl text-base flex items-center justify-between">
+                                            <span>לולאת <span class="code-ltr">for</span> מוכרת</span>
+                                            <span class="text-xs bg-slate-600 px-2 py-0.5 rounded">מרוכזת בכותרת</span>
+                                        </div>
+                                        <div class="code-box code-ltr rounded-t-none border-t-0 p-4 text-base md:text-lg leading-relaxed flex-grow">
+<pre><span class="tok-kw">int</span> limit = <span class="tok-num">5</span>;
+
+<span class="tok-kw">for</span> (<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; i &lt; limit; i++) {
+    System.out.<span class="tok-method">println</span>(i);
+}</pre>
+                                        </div>
+                                    </div>
+
+                                    <!-- Equivalent WHILE loop -->
+                                    <div class="flex flex-col">
+                                        <div class="bg-blue-700 text-white font-extrabold px-4 py-2 rounded-t-xl text-base flex items-center justify-between">
+                                            <span>המקבילה ב-<span class="code-ltr">while</span></span>
+                                            <span class="text-xs bg-blue-600 px-2 py-0.5 rounded">אותם 3 שלבים</span>
+                                        </div>
+                                        <div class="code-box code-ltr rounded-t-none border-t-0 border-blue-400 p-4 text-base md:text-lg leading-relaxed flex-grow">
+<pre><span class="tok-kw">int</span> limit = <span class="tok-num">5</span>;
+<span class="tok-kw">int</span> i = <span class="tok-num">0</span>; <span class="tok-cmt">// 1. אתחול</span>
+
+<span class="tok-kw">while</span> (i &lt; limit) { <span class="tok-cmt">// 2. תנאי</span>
+    System.out.<span class="tok-method">println</span>(i);
+    i++; <span class="tok-cmt">// 3. עדכון</span>
+}</pre>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Pedagogical Callout Box -->
+                                <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-4 shadow-sm">
+                                    <p class="text-lg md:text-xl font-black text-amber-950">
+                                        💡 תובנה חשובה: כל מה שאפשר לעשות עם לולאת <span class="code-ltr text-blue-800">for</span> – אפשר לעשות גם עם <span class="code-ltr text-blue-800">while</span>!
+                                    </p>
+                                    <p class="text-base md:text-lg text-slate-900 mt-1 font-medium">
+                                        לולאת <span class="code-ltr font-bold">while</span> היא <b>כללית יותר</b>: היא עובדת גם כשאין מונה שגדל ב-1 בכל צעד (כמו בניחושים או בקלט).
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div id="slide3-compare-box-placeholder" class="bg-slate-100 border-2 border-dashed border-slate-400 rounded-xl p-12 text-center text-slate-600">
+                                <p class="text-xl font-bold mb-1">איך ממירים לולאת <span class="code-ltr">for</span> ל-<span class="code-ltr">while</span>?</p>
+                                <p class="text-base">לחצו על הכפתור למעלה כדי להציג את ההשוואה זה לצד זה.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 4: DEMO 1 - GUESSING GAME                            -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="3" data-part="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            🎯 הדגמה 1: משחק הניחושים
+                        </h2>
+                        <span class="bg-blue-100 text-blue-950 border border-blue-300 font-bold px-3.5 py-1 rounded-lg text-base">
+                            תבנית: קלט לפני + קלט בסוף
+                        </span>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                        <!-- Pedagogical Explanation -->
+                        <div class="lg:col-span-5 space-y-4">
+                            <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-5">
+                                <h3 class="text-xl font-black text-slate-900 mb-2">המשימה:</h3>
+                                <p class="text-lg text-slate-800 leading-relaxed mb-3">
+                                    המחשב שומר מספר סודי (<span class="code-ltr font-bold">42</span>), והמשתמש מנחש מספרים עד שיפגע במספר הנכון.
+                                </p>
+                                <div class="bg-white border border-slate-300 rounded-lg p-3.5 space-y-2 text-base font-bold text-slate-800">
+                                    <div class="text-emerald-700">1. קלט ראשון לפני הלולאה</div>
+                                    <div class="text-blue-700">2. תנאי המשך: <span class="code-ltr">while (guess != secret)</span></div>
+                                    <div class="text-amber-700">3. קלט נוסף בסוף הלולאה</div>
+                                </div>
+                            </div>
+
+                            <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-4">
+                                <p class="text-base md:text-lg font-black text-amber-950">
+                                    ⚠️ שימו לב לכלל הזהב של התנאי:
+                                </p>
+                                <p class="text-base text-slate-900 mt-1 font-medium">
+                                    התנאי ב-<span class="code-ltr font-bold">while</span> שואל <b>"מתי להמשיך?"</b> (<span class="code-ltr font-bold text-blue-800">guess != secret</span>), ולא מתי לעצור!
+                                </p>
+                            </div>
+                        </div>
+
+                        <!-- Code Reveal Area -->
+                        <div class="lg:col-span-7">
+                            <div class="flex items-center justify-between bg-slate-800 text-white px-4 py-3 rounded-t-xl">
+                                <span class="font-bold text-lg">קוד התוכנית: משחק ניחושים</span>
+                                <button onclick="toggleReveal('code-demo-1', this, '👁️ הצג קוד Java', '🙈 הסתר קוד')" 
+                                        class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white font-bold rounded-lg text-sm md:text-base transition">
+                                    👁️ הצג קוד Java
+                                </button>
+                            </div>
+
+                            <div id="code-demo-1" class="hidden code-box code-ltr rounded-t-none border-t-0 p-5 text-base md:text-lg leading-relaxed">
+<pre><span class="tok-type">Scanner</span> in = <span class="tok-kw">new</span> <span class="tok-type">Scanner</span>(System.in);
+<span class="tok-kw">int</span> secret = <span class="tok-num">42</span>;
+
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"נחש את המספר הסודי:"</span>);
+<span class="tok-kw">int</span> guess = in.<span class="tok-method">nextInt</span>(); <span class="tok-cmt">// (1) קלט ראשון לפני הלולאה</span>
+
+<span class="tok-kw">while</span> (guess != secret) { <span class="tok-cmt">// (2) תנאי המשך</span>
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"טעות! נסה שוב:"</span>);
+    guess = in.<span class="tok-method">nextInt</span>(); <span class="tok-cmt">// (3) קלט נוסף בסוף הלולאה</span>
+}
+
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"כל הכבוד! ניחשת נכון!"</span>);</pre>
+                            </div>
+
+                            <div id="code-demo-1-placeholder" class="bg-slate-100 border-2 border-t-0 border-slate-300 rounded-b-xl p-10 text-center text-slate-600">
+                                <p class="text-xl font-bold mb-1">הקוד מוסתר לצורך דיון בכיתה</p>
+                                <p class="text-base">נסחו יחד: מה נכתוב לפני הלולאה, מה יהיה התנאי ומה יהיה בתוכה?</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 5: QUICK PRACTICE - PART A                           -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="4" data-part="1">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            ⚡ התנסות מהירה במחשבים (10 דקות)
+                        </h2>
+                        <span class="bg-blue-100 text-blue-900 border border-blue-300 font-extrabold px-4 py-1 rounded-full text-base">
+                            סיום חלק א'
+                        </span>
+                    </div>
+
+                    <div class="bg-blue-50/70 border-2 border-blue-300 rounded-xl p-6 mb-6">
+                        <h3 class="text-2xl font-black text-slate-900 mb-3">המשימה: שדרוג משחק הניחושים</h3>
+                        <p class="text-lg md:text-xl text-slate-800 mb-4">
+                            שדרגו את משחק הניחושים כך שיכלול שני שיפורים:
+                        </p>
+                        <ol class="list-decimal list-inside space-y-2 text-lg md:text-xl text-slate-900 font-medium">
+                            <li><b>רמזים:</b> בכל ניחוש שגוי, התוכנית תדפיס האם הניחוש <span class="text-amber-800 font-bold">"גדול מדי"</span> או <span class="text-blue-800 font-bold">"קטן מדי"</span> מהמספר הסודי.</li>
+                            <li><b>ספירת ניסיונות:</b> התוכנית תספור כמה ניסיונות לקחו למשתמש ותדפיס בסיום את מספר הניסיונות (כולל הניחוש המנצח!).</li>
+                        </ol>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-base font-bold text-slate-600">סיימתם? השוו עם הפתרון:</span>
+                        <button onclick="toggleReveal('sol-quick-game', this, '👁️ הצג פתרון Java', '🙈 הסתר פתרון')" 
+                                class="px-5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-xl text-base shadow transition">
+                            👁️ הצג פתרון Java
+                        </button>
+                    </div>
+
+                    <div id="sol-quick-game" class="hidden code-box code-ltr p-5 text-base md:text-lg leading-relaxed border-emerald-400">
+<pre><span class="tok-type">Scanner</span> in = <span class="tok-kw">new</span> <span class="tok-type">Scanner</span>(System.in);
+<span class="tok-kw">int</span> secret = <span class="tok-num">42</span>;
+<span class="tok-kw">int</span> count = <span class="tok-num">1</span>; <span class="tok-cmt">// מתחילים מ-1 כי הניחוש הראשון נקלט לפני הלולאה</span>
+
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"נחש את המספר:"</span>);
+<span class="tok-kw">int</span> guess = in.<span class="tok-method">nextInt</span>();
+
+<span class="tok-kw">while</span> (guess != secret) {
+    <span class="tok-kw">if</span> (guess &gt; secret) {
+        System.out.<span class="tok-method">println</span>(<span class="tok-str">"גדול מדי! נסה שוב:"</span>);
+    } <span class="tok-kw">else</span> {
+        System.out.<span class="tok-method">println</span>(<span class="tok-str">"קטן מדי! נסה שוב:"</span>);
+    }
+    guess = in.<span class="tok-method">nextInt</span>();
+    count++;
+}
+
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"ניחשת ב-"</span> + count + <span class="tok-str">" ניסיונות!"</span>);</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 6: PART B - INPUT VALIDATION & SENTINEL              -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="5" data-part="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        🛡️ חלק ב' – הדגמה 2: הגבלת קלט וקלט זקיף
+                    </h2>
+                    <p class="text-lg md:text-xl text-slate-700 font-medium mb-6">
+                        קליטה לפני הלולאה ובסוף הלולאה מונעת מקלט לא חוקי או מערך הזקיף להיכנס בטעות לחישובים!
+                    </p>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <!-- Pattern A: Validation -->
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <h3 class="text-xl font-black text-blue-800">א. וידוא תקינות קלט (Validation)</h3>
+                                    <button onclick="toggleReveal('code-val-a', this, '👁️ הצג קוד', '🙈 הסתר')" 
+                                            class="px-3.5 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-sm transition">
+                                        👁️ הצג קוד
+                                    </button>
+                                </div>
+                                <p class="text-base md:text-lg text-slate-800 mb-3">
+                                    קליטת ציון חוקי בין <span class="code-ltr font-bold">0</span> ל-<span class="code-ltr font-bold">100</span>. כל עוד הציון מחוץ לטווח — מבקשים שוב.
+                                </p>
+                            </div>
+
+                            <div id="code-val-a" class="hidden code-box code-ltr p-4 text-sm md:text-base leading-relaxed">
+<pre><span class="tok-kw">int</span> grade = in.<span class="tok-method">nextInt</span>();
+
+<span class="tok-kw">while</span> (grade &lt; <span class="tok-num">0</span> || grade &gt; <span class="tok-num">100</span>) {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"ציון שגוי, נסה שוב:"</span>);
+    grade = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"הציון התקבל: "</span> + grade);</pre>
+                            </div>
+                            <div id="code-val-a-placeholder" class="bg-white border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-slate-500 font-bold">
+                                לחצו על "הצג קוד" לחשיפת הדוגמה
+                            </div>
+                        </div>
+
+                        <!-- Pattern B: Sentinel -->
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-5 flex flex-col justify-between">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <h3 class="text-xl font-black text-emerald-800">ב. קלט זקיף (Sentinel)</h3>
+                                    <button onclick="toggleReveal('code-val-b', this, '👁️ הצג קוד', '🙈 הסתר')" 
+                                            class="px-3.5 py-1.5 bg-emerald-700 hover:bg-emerald-800 text-white font-bold rounded-lg text-sm transition">
+                                        👁️ הצג קוד
+                                    </button>
+                                </div>
+                                <p class="text-base md:text-lg text-slate-800 mb-3">
+                                    קליטת מחירים עד שנקלט <span class="code-ltr font-bold">0</span> וחישוב הסכום. ה-<span class="code-ltr font-bold">0</span> נעצר בתנאי ולא נכנס לסכום!
+                                </p>
+                            </div>
+
+                            <div id="code-val-b" class="hidden code-box code-ltr p-4 text-sm md:text-base leading-relaxed">
+<pre><span class="tok-kw">int</span> sum = <span class="tok-num">0</span>;
+<span class="tok-kw">int</span> price = in.<span class="tok-method">nextInt</span>();
+
+<span class="tok-kw">while</span> (price != <span class="tok-num">0</span>) {
+    sum += price;
+    price = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"סכום לתשלום: "</span> + sum);</pre>
+                            </div>
+                            <div id="code-val-b-placeholder" class="bg-white border-2 border-dashed border-slate-300 rounded-xl p-6 text-center text-slate-500 font-bold">
+                                לחצו על "הצג קוד" לחשיפת הדוגמה
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 7: DEMO 3 - DIGIT MANIPULATION + SIMULATOR           -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="6" data-part="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-2">
+                        🔢 הדגמה 3: פירוק ספרות של מספר
+                    </h2>
+                    <p class="text-lg md:text-xl text-slate-700 font-medium mb-5">
+                        כשאנחנו לא יודעים מראש כמה ספרות יש במספר, נשתמש ב-<span class="code-ltr font-bold text-blue-700">% 10</span> (שליפת אחדות) וב-<span class="code-ltr font-bold text-emerald-700">/ 10</span> (קיצוץ אחדות) כל עוד <span class="code-ltr font-bold">num &gt; 0</span>.
+                    </p>
+
+                    <!-- Interactive Step-by-Step Digit Simulator for 452 -->
+                    <div class="bg-blue-50/70 border-2 border-blue-300 rounded-2xl p-5 mb-5">
+                        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                            <span class="text-lg font-black text-slate-900">🔍 מעקב צעד-אחר-צעד עבור <span class="code-ltr text-blue-800">num = 452</span>:</span>
+                            <div class="flex gap-2">
+                                <button onclick="stepDigitSim()" id="btn-digit-step" class="px-4 py-1.5 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-lg text-base shadow transition">
+                                    צעד הבא ◀
+                                </button>
+                                <button onclick="resetDigitSim()" class="px-3.5 py-1.5 bg-white hover:bg-slate-100 text-slate-900 font-bold border border-slate-300 rounded-lg text-base transition">
+                                    איפוס
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
+                            <div class="bg-white border-2 border-slate-300 rounded-xl p-3">
+                                <div class="text-sm font-bold text-slate-600">איטרציה</div>
+                                <div id="sim-step" class="text-xl md:text-2xl font-black text-slate-900 mt-1">התחלה (0)</div>
+                            </div>
+                            <div class="bg-white border-2 border-blue-300 rounded-xl p-3">
+                                <div class="text-sm font-bold text-blue-800">שליפת אחדות (<span class="code-ltr">num % 10</span>)</div>
+                                <div id="sim-digit" class="code-ltr text-xl md:text-2xl font-black text-blue-700 mt-1">-</div>
+                            </div>
+                            <div class="bg-white border-2 border-emerald-300 rounded-xl p-3">
+                                <div class="text-sm font-bold text-emerald-800">סכום מצטבר (<span class="code-ltr">sum</span>)</div>
+                                <div id="sim-sum" class="code-ltr text-xl md:text-2xl font-black text-emerald-700 mt-1">0</div>
+                            </div>
+                            <div class="bg-white border-2 border-amber-300 rounded-xl p-3">
+                                <div class="text-sm font-bold text-amber-800">קיצוץ אחדות (<span class="code-ltr">num / 10</span>)</div>
+                                <div id="sim-num" class="code-ltr text-xl md:text-2xl font-black text-amber-700 mt-1">452</div>
+                            </div>
+                        </div>
+                        <div id="sim-status" class="mt-3 text-base font-bold text-slate-900 text-center">
+                            התנאי <span class="code-ltr">num &gt; 0</span> מתקיים (<span class="code-ltr">452 &gt; 0</span>) — לחצו על "צעד הבא".
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-lg font-extrabold text-slate-800">קוד Java לחישוב סכום הספרות:</span>
+                        <button onclick="toggleReveal('code-demo-3', this, '👁️ הצג קוד Java', '🙈 הסתר קוד')" 
+                                class="px-5 py-2 bg-blue-700 hover:bg-blue-800 text-white font-bold rounded-xl text-base shadow transition">
+                            👁️ הצג קוד Java
+                        </button>
+                    </div>
+
+                    <div id="code-demo-3" class="hidden code-box code-ltr p-5 text-base md:text-lg leading-relaxed">
+<pre><span class="tok-type">Scanner</span> in = <span class="tok-kw">new</span> <span class="tok-type">Scanner</span>(System.in);
+<span class="tok-kw">int</span> num = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">int</span> sum = <span class="tok-num">0</span>;
+
+<span class="tok-kw">while</span> (num &gt; <span class="tok-num">0</span>) {
+    <span class="tok-kw">int</span> digit = num % <span class="tok-num">10</span>; <span class="tok-cmt">// שליפת ספרת האחדות</span>
+    sum += digit;         <span class="tok-cmt">// הוספה לסכום</span>
+    num = num / <span class="tok-num">10</span>;       <span class="tok-cmt">// קיצוץ ספרת האחדות (עדכון)</span>
+}
+
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"סכום הספרות: "</span> + sum);</pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 8: GRADED INDEPENDENT PRACTICE (20 MIN)              -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="7" data-part="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+                        <h2 class="text-3xl md:text-4xl font-black text-slate-950">
+                            💻 תרגול עצמאי מדורג (20 דקות)
+                        </h2>
+                        <span class="bg-emerald-100 text-emerald-950 border border-emerald-400 font-extrabold px-4 py-1 rounded-full text-base">
+                            עבודה עצמית במחשבים
+                        </span>
+                    </div>
+                    <p class="text-lg md:text-xl text-slate-700 font-medium mb-5">
+                        פתרו את שלושת התרגילים לפי הסדר. ניתן לחשוף את הפתרון בכל רמה לבדיקה עצמית:
+                    </p>
+
+                    <div class="space-y-4">
+                        <!-- Level 1 -->
+                        <div class="border-2 border-emerald-400 bg-emerald-50/40 rounded-xl p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-emerald-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 1 • בסיסית (תקינות קלט)</span>
+                                    <span class="text-xl font-extrabold text-slate-950">גיל חוקי לרישיון נהיגה</span>
+                                </div>
+                                <button onclick="toggleReveal('prac-sol-1', this, '👁️ הצג פתרון', '🙈 הסתר פתרון')" 
+                                        class="px-4 py-1.5 bg-white hover:bg-emerald-100 text-emerald-900 font-bold border-2 border-emerald-600 rounded-lg text-base transition">
+                                    👁️ הצג פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-2">
+                                קלטו גיל מהמשתמש עד שיכניס גיל חוקי להוצאת רישיון נהיגה (<b>16 עד 120 כולל</b>). עבור כל קלט שגוי הדפיסו הודעת שגיאה ובקשו שוב.
+                            </p>
+                            <div id="prac-sol-1" class="hidden mt-3 code-box code-ltr p-4 text-base">
+<pre><span class="tok-kw">int</span> age = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">while</span> (age &lt; <span class="tok-num">16</span> || age &gt; <span class="tok-num">120</span>) {
+    System.out.<span class="tok-method">println</span>(<span class="tok-str">"גיל לא חוקי, נסה שוב:"</span>);
+    age = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"הגיל נקלט בהצלחה!"</span>);</pre>
+                            </div>
+                        </div>
+
+                        <!-- Level 2 -->
+                        <div class="border-2 border-blue-400 bg-blue-50/40 rounded-xl p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-blue-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 2 • בינונית (קלט זקיף)</span>
+                                    <span class="text-xl font-extrabold text-slate-950">קופה בסופרמרקט</span>
+                                </div>
+                                <button onclick="toggleReveal('prac-sol-2', this, '👁️ הצג פתרון', '🙈 הסתר פתרון')" 
+                                        class="px-4 py-1.5 bg-white hover:bg-blue-100 text-blue-900 font-bold border-2 border-blue-600 rounded-lg text-base transition">
+                                    👁️ הצג פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-2">
+                                קלטו מחירי מוצרים (שלמים חיוביים) עד שנקלט <span class="code-ltr font-bold">0</span>. הדפיסו בסיום את <b>הסכום לתשלום</b> ואת <b>מחיר המוצר היקר ביותר</b>.
+                            </p>
+                            <div id="prac-sol-2" class="hidden mt-3 code-box code-ltr p-4 text-base">
+<pre><span class="tok-kw">int</span> sum = <span class="tok-num">0</span>, max = <span class="tok-num">0</span>;
+<span class="tok-kw">int</span> price = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">while</span> (price != <span class="tok-num">0</span>) {
+    sum += price;
+    <span class="tok-kw">if</span> (price &gt; max) max = price;
+    price = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"Sum: "</span> + sum + <span class="tok-str">", Max: "</span> + max);</pre>
+                            </div>
+                        </div>
+
+                        <!-- Level 3 -->
+                        <div class="border-2 border-amber-400 bg-amber-50/40 rounded-xl p-4">
+                            <div class="flex flex-wrap items-center justify-between gap-3">
+                                <div>
+                                    <span class="bg-amber-700 text-white font-bold px-3 py-1 rounded-lg text-sm ml-2">רמה 3 • מתקדמת (ספרות)</span>
+                                    <span class="text-xl font-extrabold text-slate-950">מונה ספרות זוגיות</span>
+                                </div>
+                                <button onclick="toggleReveal('prac-sol-3', this, '👁️ הצג פתרון', '🙈 הסתר פתרון')" 
+                                        class="px-4 py-1.5 bg-white hover:bg-amber-100 text-amber-900 font-bold border-2 border-amber-600 rounded-lg text-base transition">
+                                    👁️ הצג פתרון
+                                </button>
+                            </div>
+                            <p class="text-lg text-slate-800 mt-2">
+                                קלטו מספר שלם וחיובי, וספרו והדפיסו <b>כמה ספרות זוגיות</b> יש בו (לדוגמה: עבור <span class="code-ltr font-bold">48251</span> יודפס <span class="code-ltr font-bold">3</span>).
+                            </p>
+                            <div id="prac-sol-3" class="hidden mt-3 code-box code-ltr p-4 text-base">
+<pre><span class="tok-kw">int</span> num = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">int</span> evenCount = <span class="tok-num">0</span>;
+<span class="tok-kw">while</span> (num &gt; <span class="tok-num">0</span>) {
+    <span class="tok-kw">if</span> ((num % <span class="tok-num">10</span>) % <span class="tok-num">2</span> == <span class="tok-num">0</span>) evenCount++;
+    num = num / <span class="tok-num">10</span>;
+}
+System.out.<span class="tok-method">println</span>(evenCount);</pre>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 9: SPOT THE BUG (2 SIDE-BY-SIDE SNIPPETS)            -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="8" data-part="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-red-700 mb-2">
+                        🐛 מצאו את הבאג! (אבחון טעויות נפוצות)
+                    </h2>
+                    <p class="text-xl text-slate-700 font-medium mb-6">
+                        בכל אחד משני קטעי הקוד הבאים מסתתר באג קלאסי. זהו אותו לפני חשיפת הפתרון:
+                    </p>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Bug 1 -->
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="text-xl font-black text-slate-900 mb-3">באג 1: חישוב סכום ספרות</div>
+                                <div class="code-box code-ltr p-4 text-base md:text-lg mb-4">
+<pre><span class="tok-kw">int</span> num = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">int</span> sum = <span class="tok-num">0</span>;
+
+<span class="tok-kw">while</span> (num &gt; <span class="tok-num">0</span>) {
+    sum += num % <span class="tok-num">10</span>;
+}
+System.out.<span class="tok-method">println</span>(sum);</pre>
+                                </div>
+                            </div>
+                            <div>
+                                <button onclick="toggleReveal('bug-fix-1', this, '🔍 חשוף באג ותיקון', '🙈 הסתר')" 
+                                        class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl text-base transition">
+                                    🔍 חשוף באג ותיקון
+                                </button>
+                                <div id="bug-fix-1" class="hidden mt-3 bg-red-50 border-2 border-red-300 rounded-xl p-4 text-base md:text-lg text-slate-900">
+                                    <b>לולאה אינסופית!</b> שכחנו לקצץ את ספרת האחדות של <span class="code-ltr font-bold">num</span>. חובה להוסיף <span class="code-ltr font-bold text-emerald-800">num = num / 10;</span> בתוך הלולאה.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Bug 2 -->
+                        <div class="bg-slate-50 border-2 border-slate-300 rounded-xl p-6 flex flex-col justify-between">
+                            <div>
+                                <div class="text-xl font-black text-slate-900 mb-3">באג 2: ניחוש המספר הסודי</div>
+                                <div class="code-box code-ltr p-4 text-base md:text-lg mb-4">
+<pre><span class="tok-kw">int</span> guess;
+
+<span class="tok-kw">while</span> (guess != <span class="tok-num">42</span>) {
+    guess = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(<span class="tok-str">"ניחשת!"</span>);</pre>
+                                </div>
+                            </div>
+                            <div>
+                                <button onclick="toggleReveal('bug-fix-2', this, '🔍 חשוף באג ותיקון', '🙈 הסתר')" 
+                                        class="w-full py-2.5 bg-red-700 hover:bg-red-800 text-white font-bold rounded-xl text-base transition">
+                                    🔍 חשוף באג ותיקון
+                                </button>
+                                <div id="bug-fix-2" class="hidden mt-3 bg-red-50 border-2 border-red-300 rounded-xl p-4 text-base md:text-lg text-slate-900">
+                                    <b>שגיאת קומפילציה!</b> המשתנה <span class="code-ltr font-bold">guess</span> לא קיבל ערך לפני הבדיקה. חובה לקלוט <span class="code-ltr font-bold text-emerald-800">int guess = in.nextInt();</span> לפני הלולאה.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- ========================================================== -->
+            <!-- SLIDE 10: SUMMARY TABLE & EXIT TICKET                      -->
+            <!-- ========================================================== -->
+            <section class="slide-view" data-slide="9" data-part="2">
+                <div class="bg-white border-2 border-slate-300 rounded-2xl p-6 md:p-10 shadow-md">
+                    <h2 class="text-3xl md:text-4xl font-black text-slate-950 mb-4">
+                        🏁 סיכום השיעור ושאלת יציאה
+                    </h2>
+
+                    <!-- Comparison Table -->
+                    <div class="border-2 border-slate-300 rounded-xl overflow-hidden shadow-sm mb-6">
+                        <table class="w-full text-right border-collapse">
+                            <thead>
+                                <tr class="bg-slate-800 text-white text-lg md:text-xl">
+                                    <th class="p-3.5 border-b border-slate-600 w-1/4">קריטריון</th>
+                                    <th class="p-3.5 border-b border-slate-600 w-3/8 bg-blue-900">לולאת <span class="code-ltr">for</span></th>
+                                    <th class="p-3.5 border-b border-slate-600 w-3/8 bg-emerald-900">לולאת <span class="code-ltr">while</span></th>
+                                </tr>
+                            </thead>
+                            <tbody class="text-base md:text-lg divide-y-2 divide-slate-200 bg-white">
+                                <tr>
+                                    <td class="p-3.5 font-black bg-slate-50">מתי משתמשים?</td>
+                                    <td class="p-3.5 font-medium">כשמספר החזרות <b>ידוע מראש</b>.</td>
+                                    <td class="p-3.5 font-medium">כשמספר החזרות <b>לא ידוע מראש</b> ותלוי בתנאי.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-black bg-slate-50">היכן האתחול, התנאי והעדכון?</td>
+                                    <td class="p-3.5">מרוכזים יחד בתוך סוגרי הכותרת.</td>
+                                    <td class="p-3.5">אתחול <b>לפני</b> הלולאה, תנאי בכותרת, עדכון <b>בסוף הגוף</b>.</td>
+                                </tr>
+                                <tr>
+                                    <td class="p-3.5 font-black bg-slate-50">מספר ריצות מינימלי</td>
+                                    <td class="p-3.5"><b>0 פעמים</b> (אם התנאי שגוי מההתחלה).</td>
+                                    <td class="p-3.5"><b>0 פעמים</b> (אם התנאי שגוי מההתחלה).</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Exit Ticket -->
+                    <div class="bg-amber-50 border-2 border-amber-400 rounded-xl p-5">
+                        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+                            <div>
+                                <div class="text-xl font-black text-amber-950 mb-2">🎫 שאלת יציאה: מה יודפס עבור הקלטים <span class="code-ltr bg-white px-2 py-0.5 rounded border border-amber-300">5, 12, 8, -1</span>?</div>
+                                <div class="code-box code-ltr p-3 text-base inline-block">
+<pre><span class="tok-kw">int</span> c = <span class="tok-num">0</span>, x = in.<span class="tok-method">nextInt</span>();
+<span class="tok-kw">while</span> (x != -<span class="tok-num">1</span>) {
+    <span class="tok-kw">if</span> (x &gt; <span class="tok-num">6</span>) c++;
+    x = in.<span class="tok-method">nextInt</span>();
+}
+System.out.<span class="tok-method">println</span>(c);</pre>
+                                </div>
+                            </div>
+                            <button onclick="toggleReveal('exit-ticket-ans', this, '👁️ חשוף תשובה', '🙈 הסתר')" 
+                                    class="px-5 py-2.5 bg-amber-600 hover:bg-amber-700 text-white font-extrabold rounded-xl text-base shadow shrink-0 transition">
+                                👁️ חשוף תשובה
+                            </button>
+                        </div>
+
+                        <div id="exit-ticket-ans" class="hidden mt-4 bg-emerald-50 border-2 border-emerald-400 rounded-xl p-4 text-lg font-bold text-emerald-950">
+                            ✅ יודפס <span class="code-ltr text-xl font-black underline">2</span>! (המספרים <span class="code-ltr">12</span> ו-<span class="code-ltr">8</span> גדולים מ-6, והערך <span class="code-ltr">-1</span> עוצר את הלולאה מיד).
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- Bottom Keyboard Hint Bar -->
+    <footer class="bg-white border-t border-slate-300 py-2 px-4 text-center text-sm text-slate-600 font-medium">
+        קיצורי מקלדת למורה: חצים <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">→</kbd> / <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">←</kbd> או רווח למעבר בין שקופיות • <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">+</kbd> / <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">-</kbd> להגדלה והקטנה • <kbd class="bg-slate-100 border border-slate-300 px-1.5 py-0.5 rounded font-mono">0</kbd> לאיפוס גודל
+    </footer>
+
+    <script>
+        let currentSlide = 0;
+        let currentZoom = 1.0;
+        const slides = document.querySelectorAll('.slide-view');
+        const totalSlides = slides.length;
+
+        function updateSlideUI() {
+            slides.forEach((slide, index) => {
+                slide.classList.toggle('active', index === currentSlide);
+            });
+
+            const activePart = slides[currentSlide].getAttribute('data-part');
+            const partBadge = document.getElementById('part-badge');
+            if (activePart === '1') {
+                partBadge.textContent = "חלק א' (45 דק')";
+                partBadge.className = "bg-blue-700 text-white font-extrabold px-3 py-1 rounded-lg text-sm tracking-wide shadow-sm";
+            } else {
+                partBadge.textContent = "חלק ב' (45 דק')";
+                partBadge.className = "bg-emerald-700 text-white font-extrabold px-3 py-1 rounded-lg text-sm tracking-wide shadow-sm";
+            }
+
+            document.getElementById('slide-counter').textContent = `${currentSlide + 1} / ${totalSlides}`;
+            document.getElementById('slide-selector').value = currentSlide;
+            document.getElementById('btn-prev').disabled = (currentSlide === 0);
+            document.getElementById('btn-next').disabled = (currentSlide === totalSlides - 1);
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function nextSlide() {
+            if (currentSlide < totalSlides - 1) {
+                currentSlide++;
+                updateSlideUI();
+            }
+        }
+
+        function prevSlide() {
+            if (currentSlide > 0) {
+                currentSlide--;
+                updateSlideUI();
+            }
+        }
+
+        function goToSlide(index) {
+            if (index >= 0 && index < totalSlides) {
+                currentSlide = index;
+                updateSlideUI();
+            }
+        }
+
+        function applyZoom() {
+            currentZoom = Math.min(1.6, Math.max(0.7, Math.round(currentZoom * 10) / 10));
+            document.documentElement.style.setProperty('--zoom-factor', currentZoom);
+            document.getElementById('zoom-indicator').textContent = `${Math.round(currentZoom * 100)}%`;
+        }
+
+        function changeZoom(delta) {
+            currentZoom += delta;
+            applyZoom();
+        }
+
+        function resetZoom() {
+            currentZoom = 1.0;
+            applyZoom();
+        }
+
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen().catch(() => {});
+            } else if (document.exitFullscreen) {
+                document.exitFullscreen();
+            }
+        }
+
+        function toggleReveal(targetId, btnElement, showLabel, hideLabel) {
+            const target = document.getElementById(targetId);
+            const placeholder = document.getElementById(`${targetId}-placeholder`);
+            
+            if (target.classList.contains('hidden')) {
+                target.classList.remove('hidden');
+                if (placeholder) placeholder.classList.add('hidden');
+                if (btnElement && hideLabel) btnElement.textContent = hideLabel;
+            } else {
+                target.classList.add('hidden');
+                if (placeholder) placeholder.classList.remove('hidden');
+                if (btnElement && showLabel) btnElement.textContent = showLabel;
+            }
+        }
+
+        // Interactive Digit Extraction Simulator for 452
+        const digitSteps = [
+            {
+                step: "התחלה (0)",
+                digit: "-",
+                sum: "0",
+                num: "452",
+                status: "התנאי num > 0 מתקיים (452 > 0) — לחצו על \"צעד הבא\".",
+                done: false
+            },
+            {
+                step: "איטרציה 1",
+                digit: "2 (452 % 10)",
+                sum: "2 (0 + 2)",
+                num: "45 (452 / 10)",
+                status: "נשלפה הספרה 2, הסכום עלה ל-2, והמספר קוצץ ל-45. התנאי 45 > 0 עדיין true!",
+                done: false
+            },
+            {
+                step: "איטרציה 2",
+                digit: "5 (45 % 10)",
+                sum: "7 (2 + 5)",
+                num: "4 (45 / 10)",
+                status: "נשלפה הספרה 5, הסכום עלה ל-7, והמספר קוצץ ל-4. התנאי 4 > 0 עדיין true!",
+                done: false
+            },
+            {
+                step: "איטרציה 3",
+                digit: "4 (4 % 10)",
+                sum: "11 (7 + 4)",
+                num: "0 (4 / 10)",
+                status: "🛑 סיום! num הפך ל-0. התנאי num > 0 הוא false — יוצאים מהלולאה ומדפיסים 11!",
+                done: true
+            }
+        ];
+        let simIndex = 0;
+
+        function renderDigitSim() {
+            const state = digitSteps[simIndex];
+            document.getElementById('sim-step').textContent = state.step;
+            document.getElementById('sim-digit').textContent = state.digit;
+            document.getElementById('sim-sum').textContent = state.sum;
+            document.getElementById('sim-num').textContent = state.num;
+            document.getElementById('sim-status').textContent = state.status;
+            
+            const stepBtn = document.getElementById('btn-digit-step');
+            stepBtn.disabled = state.done;
+            stepBtn.classList.toggle('opacity-50', state.done);
+        }
+
+        function stepDigitSim() {
+            if (simIndex < digitSteps.length - 1) {
+                simIndex++;
+                renderDigitSim();
+            }
+        }
+
+        function resetDigitSim() {
+            simIndex = 0;
+            renderDigitSim();
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (document.activeElement.tagName === 'SELECT') return;
+
+            if (e.key === 'ArrowLeft' || e.key === 'PageDown' || e.key === ' ') {
+                if (e.key === ' ' && document.activeElement.tagName === 'BUTTON') return;
+                e.preventDefault();
+                nextSlide();
+            } else if (e.key === 'ArrowRight' || e.key === 'PageUp') {
+                e.preventDefault();
+                prevSlide();
+            } else if (e.key === '+' || e.key === '=') {
+                e.preventDefault();
+                changeZoom(0.1);
+            } else if (e.key === '-' || e.key === '_') {
+                e.preventDefault();
+                changeZoom(-0.1);
+            } else if (e.key === '0') {
+                e.preventDefault();
+                resetZoom();
+            }
+        });
+
+        updateSlideUI();
+        renderDigitSim();
+    </script>
+</body>
+</html>
